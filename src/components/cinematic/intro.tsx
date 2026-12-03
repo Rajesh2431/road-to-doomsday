@@ -1,0 +1,7 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { motion } from 'motion/react';
+import { useMission } from '@/stores/mission';
+import { getTheme } from '@/data/themes';
+export function Intro(){const seen=useMission(s=>s.preferences.introSeen),hydrated=useMission(s=>s.hydrated),theme=getTheme(useMission(s=>s.preferences.theme)),setPreference=useMission(s=>s.setPreference);const [show,setShow]=useState(false),glyph=useRef<HTMLDivElement>(null);useEffect(()=>{if(!hydrated||seen||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const start=setTimeout(()=>setShow(true),0);const timer=setTimeout(()=>{setShow(false);setPreference('introSeen',true)},3400);return()=>{clearTimeout(start);clearTimeout(timer)}},[hydrated,seen,setPreference]);useEffect(()=>{if(!show||!glyph.current)return;const animation=gsap.fromTo(glyph.current,{opacity:0,scale:.55,filter:'blur(25px)'},{opacity:1,scale:1,filter:'blur(0px)',duration:1.5,ease:'power3.out'});return()=>{animation.kill()}},[show]);if(!show)return null;return <div className="intro-overlay" role="dialog" aria-label="Opening sequence"><button onClick={()=>{setShow(false);setPreference('introSeen',true)}}>SKIP INTRO ↗</button><div className="intro-symbol" ref={glyph}>{theme.symbol}</div><span>SIGNAL ACQUIRED / {theme.universe.toUpperCase()}</span><motion.strong initial={{opacity:0,y:25}} animate={{opacity:1,y:0}} transition={{duration:.9,delay:.8}}>DOOMSDAY<br/>PROTOCOL</motion.strong><p>EVERY UNIVERSE. EVERY HERO. ONE DOOM.</p></div>}

@@ -1,0 +1,19 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async({page})=>{await page.goto('/');const skip=page.getByRole('button',{name:/skip intro/i});if(await skip.isVisible())await skip.click()});
+
+test('homepage, navigation and no critical console errors',async({page})=>{const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));await expect(page.getByRole('heading',{name:/road to doomsday/i})).toBeVisible();await page.getByRole('link',{name:'Watchlist',exact:true}).click();await expect(page.getByRole('heading',{name:'THE WATCHLIST'})).toBeVisible();expect(errors).toEqual([])});
+
+test('theme persists after reload',async({page})=>{await page.goto('/themes');const card=page.locator('.theme-card').filter({hasText:'Sacred Timeline'});await card.getByRole('button',{name:'APPLY'}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','tva');await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','tva')});
+
+test('movie completion and episode progress persist',async({page})=>{await page.goto('/movies/iron-man');await page.getByLabel('Watch status').selectOption('completed');await page.reload();await expect(page.getByLabel('Watch status')).toHaveValue('completed');await page.goto('/movies/loki-season-1');await page.getByRole('button',{name:/E01/}).click();await page.reload();await expect(page.getByRole('button',{name:/E01/})).toHaveAttribute('aria-pressed','true')});
+
+test('schedule reports impossible plans and exports calendar',async({page})=>{await page.goto('/schedule');await page.getByRole('button',{name:'24 HOURS'}).click();await page.getByRole('button',{name:'GENERATE VIEWING PLAN'}).click();await expect(page.getByText(/cannot fit everything/i)).toBeVisible();const download=page.waitForEvent('download');await page.getByRole('button',{name:'EXPORT .ICS'}).click();expect((await download).suggestedFilename()).toContain('.ics')});
+
+test('exports and imports local progress',async({page})=>{await page.goto('/movies/iron-man');await page.getByLabel('Watch status').selectOption('completed');await page.goto('/settings');const download=page.waitForEvent('download');await page.getByRole('button',{name:'EXPORT JSON'}).click();const file=await download;await file.saveAs('/tmp/doomsday-e2e-progress.json');page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'RESET PROGRESS'}).click();await page.locator('input[type=file]').setInputFiles('/tmp/doomsday-e2e-progress.json');await expect(page.getByRole('status')).toContainText('imported');await page.goto('/movies/iron-man');await expect(page.getByLabel('Watch status')).toHaveValue('completed')});
+
+test('mobile menu and no horizontal overflow',async({page})=>{await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Open menu'}).click();await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('link',{name:/Timeline/}).click();await expect(page.getByRole('heading',{name:/MULTIVERSE TIMELINE/})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)});
+
+test('missing TMDB credentials keep local art',async({page,request})=>{const response=await request.get('/api/tmdb/iron-man');if(!process.env.TMDB_API_KEY&&!process.env.TMDB_READ_ACCESS_TOKEN)expect(response.status()).toBe(503);await page.goto('/movies/iron-man');await expect(page.getByLabel(/Original visual placeholder for Iron Man/)).toBeVisible()});
+
+test('offline fallback after installation',async({page,context})=>{await page.goto('/watchlist');await page.evaluate(()=>navigator.serviceWorker.ready);await context.setOffline(true);await page.reload();await expect(page.getByRole('heading',{name:'THE WATCHLIST'})).toBeVisible();await context.setOffline(false)});

@@ -1,0 +1,12 @@
+.git
+.git-push
+.next
+node_modules
+.pnpm-store
+screenshots
+playwright-report
+test-results
+.playwright-mcp
+coverage
+.env*
+*.tsbuildinfo

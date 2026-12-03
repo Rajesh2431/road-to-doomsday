@@ -1,0 +1,4 @@
+import Link from 'next/link';
+import { characters } from '@/data/characters';
+export const metadata={title:'Characters'};
+export default function CharactersPage(){return <><section className="page-hero"><div className="section-wrap"><span className="eyebrow">PERSONNEL DATABASE</span><h1>THE CHARACTERS</h1><p>Heroes, villains, and essential context. “Confirmed” refers to actors named by Marvel Studios or Disney; specific story roles can still be undisclosed.</p></div></section><div className="section-wrap section"><div className="character-grid">{characters.map(character=><Link key={character.slug} href={`/characters/${character.slug}`} className="character-card" data-initial={character.name[0]}><span className="eyebrow">{character.status==='confirmed'?'ANNOUNCED CAST':'STORY CONTEXT'}</span><h3>{character.name}</h3><p>{character.actor??character.alias}</p></Link>)}</div></div></>}
